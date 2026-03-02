@@ -7,3 +7,4 @@ config.json
 dist/
 build/
 *.spec
+pygame_debug.log

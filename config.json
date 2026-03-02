@@ -2,7 +2,7 @@
     "detection_sensitivity": 0.6,
     "spam_speed_multiplier": 1.0,
     "camera_index": 0,
-    "total_focus_time_seconds": 164.65708565711975,
-    "total_distractions": 78,
-    "longest_focus_streak_seconds": 14.004991054534912
+    "total_focus_time_seconds": 677.2931792736053,
+    "total_distractions": 123,
+    "longest_focus_streak_seconds": 476.178031206131
 }

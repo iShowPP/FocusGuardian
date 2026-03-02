@@ -18,46 +18,76 @@ def run_punishment_mode():
     clock = pygame.time.Clock()
     
     # Load images
-    image_dir = os.path.join(os.path.dirname(__file__), '..', 'assets', 'punishment_images')
+    if getattr(sys, 'frozen', False):
+        base_path = sys._MEIPASS
+    else:
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        base_path = os.path.abspath(os.path.join(current_dir, '..'))
+        
+    image_dir = os.path.join(base_path, 'assets', 'punishment_images')
     if not os.path.exists(image_dir):
         os.makedirs(image_dir)
         
     images = []
-    for f in os.listdir(image_dir):
-        if f.endswith(('.png', '.jpg', '.jpeg')):
-            try:
-                img = pygame.image.load(os.path.join(image_dir, f)).convert_alpha()
-                # Scale down if too big (max 300px)
-                w, h = img.get_size()
-                scale = min(1.0, 300/w, 300/h)
-                if scale < 1.0:
-                    img = pygame.transform.scale(img, (int(w*scale), int(h*scale)))
-                images.append(img)
-            except Exception as e:
-                print(f"Error loading {f}: {e}")
-                
-    if not images:
-        # Create a dummy image (e.g., red warning triangle) if none exist
-        surface = pygame.Surface((150, 150), pygame.SRCALPHA)
-        pygame.draw.polygon(surface, (255, 0, 0), [(75, 0), (150, 150), (0, 150)])
-        images.append(surface)
+    
+    # Debug logging
+    with open("pygame_debug.log", "w") as f_log:
+        f_log.write(f"Image dir resolved to: {image_dir}\n")
+        if os.path.exists(image_dir):
+            f_log.write(f"Files in dir: {os.listdir(image_dir)}\n")
+        else:
+            f_log.write("Image dir does not exist!\n")
+            
+        for f in os.listdir(image_dir):
+            if f.endswith(('.png', '.jpg', '.jpeg')):
+                try:
+                    img_path = os.path.join(image_dir, f)
+                    img = pygame.image.load(img_path).convert_alpha()
+                    # Scale down if too big (max 300px)
+                    w, h = img.get_size()
+                    scale = min(1.0, 300/w, 300/h)
+                    if scale < 1.0:
+                        img = pygame.transform.scale(img, (int(w*scale), int(h*scale)))
+                    images.append(img)
+                    f_log.write(f"Successfully loaded {img_path}\n")
+                except Exception as e:
+                    f_log.write(f"Error loading {f}: {e}\n")
+                    print(f"Error loading {f}: {e}")
+                    
+        if not images:
+            f_log.write("No images loaded. Using dummy triangle.\n")
+            # Create a dummy image (e.g., red warning triangle) if none exist
+            surface = pygame.Surface((150, 150), pygame.SRCALPHA)
+            pygame.draw.polygon(surface, (255, 0, 0), [(75, 0), (150, 150), (0, 150)])
+            images.append(surface)
         
     class Particle:
         def __init__(self, img):
             self.img = img
-            self.x = random.randint(0, screen_width)
-            self.y = random.randint(0, screen_height)
+            self.rect = self.img.get_rect()
+            # Prevent spawning off screen right/bottom edges
+            self.x = random.randint(0, max(1, screen_width - self.rect.width))
+            self.y = random.randint(0, max(1, screen_height - self.rect.height))
             self.vx = random.choice([-15, -12, -8, 8, 12, 15])
             self.vy = random.choice([-15, -12, -8, 8, 12, 15])
-            self.rect = self.img.get_rect()
             
         def update(self):
             self.x += self.vx
             self.y += self.vy
             
-            if self.x <= 0 or self.x + self.rect.width >= screen_width:
+            # Proper collision to prevent getting trapped vibrating off-screen
+            if self.x <= 0:
+                self.x = 0
                 self.vx *= -1
-            if self.y <= 0 or self.y + self.rect.height >= screen_height:
+            elif self.x + self.rect.width >= screen_width:
+                self.x = screen_width - self.rect.width
+                self.vx *= -1
+                
+            if self.y <= 0:
+                self.y = 0
+                self.vy *= -1
+            elif self.y + self.rect.height >= screen_height:
+                self.y = screen_height - self.rect.height
                 self.vy *= -1
                 
         def draw(self, surf):
